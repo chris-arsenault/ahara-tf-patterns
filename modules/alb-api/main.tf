@@ -70,12 +70,18 @@ module "lambda" {
   source   = "../lambda"
   for_each = var.lambdas
 
-  name        = "${local.prefix}-${each.key}"
-  binary      = each.value.binary
-  role_arn    = aws_iam_role.lambda.arn
-  environment = merge(var.environment, each.value.environment)
-  vpc         = var.vpc
-  layers      = each.value.layers
+  name              = "${local.prefix}-${each.key}"
+  binary            = each.value.binary
+  package_file      = each.value.package_file
+  runtime           = each.value.runtime
+  handler           = each.value.handler
+  timeout           = each.value.timeout
+  memory_size       = each.value.memory_size
+  ephemeral_storage = each.value.ephemeral_storage
+  role_arn          = aws_iam_role.lambda.arn
+  environment       = merge(var.environment, each.value.environment)
+  vpc               = var.vpc
+  layers            = each.value.layers
 
   reserved_concurrent_executions = each.value.reserved_concurrent_executions
   tracing_mode                   = each.value.tracing_mode

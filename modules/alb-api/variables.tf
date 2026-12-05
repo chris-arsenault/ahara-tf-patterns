@@ -17,7 +17,13 @@ variable "zone_name" {
 variable "lambdas" {
   description = "Map of Lambda function name suffix → configuration"
   type = map(object({
-    binary = string
+    binary            = optional(string)
+    package_file      = optional(string)
+    runtime           = optional(string, "provided.al2023")
+    handler           = optional(string, "bootstrap")
+    timeout           = optional(number, 30)
+    memory_size       = optional(number, 256)
+    ephemeral_storage = optional(number, 512)
     routes = list(object({
       priority      = number
       paths         = list(string)

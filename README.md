@@ -67,7 +67,9 @@ secretless authorization-code client for PKCE.
 `bootstrap`, preserving existing binary callers. Python callers can set
 `runtime = "python3.12"` and their module handler. `ephemeral_storage` defaults
 to 512 MB and can be raised to 10,240 MB. All callers retain the shared VPC,
-log group, timeout, memory, and concurrency controls.
+log group, timeout, memory, and concurrency controls. Each `alb-api` entry in
+`lambdas` accepts the same `binary` or `package_file`, `runtime`, `handler`,
+`timeout`, `memory_size` and `ephemeral_storage` settings, with the same defaults.
 
 For scheduled work, enable `pipelines_enabled` on `platform-context` and pass
 its `pipelines` output to `pipeline`. Shared DynamoDB tables and status delivery
