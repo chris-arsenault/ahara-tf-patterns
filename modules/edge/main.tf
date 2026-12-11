@@ -1,5 +1,6 @@
 # CloudFront in front of an alb-api hostname, running the ahara-auth key
-# swapper on every viewer request. Requests and responses pass through
+# swapper on every viewer request and on origin responses, where it adds the
+# protected resource metadata challenge to 401s. Requests and responses pass through
 # uncached with all viewer headers, including Host, so the ALB rules and the
 # product see the same request as without the distribution. The ALB stays the
 # only token checker.
@@ -24,6 +25,10 @@ data "aws_route53_zone" "this" {
 data "aws_ssm_parameter" "swapper" {
   count = var.swapper == null ? 1 : 0
   name  = "/ahara-auth/edge-swapper/qualified-arn"
+}
+
+locals {
+  swapper_arn = var.swapper == null ? nonsensitive(data.aws_ssm_parameter.swapper[0].value) : var.swapper.qualified_arn
 }
 
 resource "aws_cloudfront_distribution" "this" {
@@ -59,7 +64,16 @@ resource "aws_cloudfront_distribution" "this" {
 
     lambda_function_association {
       event_type   = "viewer-request"
-      lambda_arn   = var.swapper == null ? nonsensitive(data.aws_ssm_parameter.swapper[0].value) : var.swapper.qualified_arn
+      lambda_arn   = local.swapper_arn
+      include_body = false
+    }
+
+    # Adds the RFC 9728 WWW-Authenticate challenge to the ALB's bare 401.
+    # Viewer-response functions do not run for origin statuses of 400 and
+    # above; origin-response functions run for every origin response.
+    lambda_function_association {
+      event_type   = "origin-response"
+      lambda_arn   = local.swapper_arn
       include_body = false
     }
   }
