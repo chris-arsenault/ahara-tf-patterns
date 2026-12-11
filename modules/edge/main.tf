@@ -22,7 +22,7 @@ data "aws_route53_zone" "this" {
 }
 
 data "aws_ssm_parameter" "swapper" {
-  count = var.swapper_arn == null ? 1 : 0
+  count = var.swapper == null ? 1 : 0
   name  = "/ahara-auth/edge-swapper/qualified-arn"
 }
 
@@ -59,7 +59,7 @@ resource "aws_cloudfront_distribution" "this" {
 
     lambda_function_association {
       event_type   = "viewer-request"
-      lambda_arn   = coalesce(var.swapper_arn, try(nonsensitive(data.aws_ssm_parameter.swapper[0].value), null))
+      lambda_arn   = var.swapper == null ? nonsensitive(data.aws_ssm_parameter.swapper[0].value) : var.swapper.qualified_arn
       include_body = false
     }
   }

@@ -15,10 +15,12 @@ variable "alb" {
   })
 }
 
-variable "swapper_arn" {
-  description = "Qualified ARN of the key swapper. Products leave this null to read SSM /ahara-auth/edge-swapper/qualified-arn; ahara-auth passes its own function, which that parameter describes and which does not exist before its first apply."
-  type        = string
-  default     = null
+variable "swapper" {
+  description = "The key swapper to associate. Products leave this null to read SSM /ahara-auth/edge-swapper/qualified-arn; ahara-auth passes its own function, which that parameter describes and which does not exist before its first apply. An object, so the choice is known at plan time even when the ARN is not."
+  type = object({
+    qualified_arn = string
+  })
+  default = null
 }
 
 variable "zone_name" {
