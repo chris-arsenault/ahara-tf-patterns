@@ -149,7 +149,7 @@ resource "aws_lb_listener_rule" "this" {
         jwks_endpoint = var.cognito.jwks
 
         dynamic "additional_claim" {
-          for_each = var.jwt_claims
+          for_each = each.value.jwt_claims != null ? each.value.jwt_claims : var.jwt_claims
           content {
             name   = additional_claim.value.name
             format = additional_claim.value.format
@@ -163,6 +163,41 @@ resource "aws_lb_listener_rule" "this" {
   action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.this[each.value.fn_key].arn
+  }
+}
+
+# --- Protected resource metadata (RFC 9728) ---
+
+resource "aws_lb_listener_rule" "protected_resource" {
+  count        = var.protected_resource == null ? 0 : 1
+  listener_arn = var.alb.listener_arn
+  priority     = var.protected_resource.priority
+
+  condition {
+    host_header {
+      values = [var.hostname]
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = ["/.well-known/oauth-protected-resource"]
+    }
+  }
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "application/json"
+      status_code  = "200"
+      message_body = jsonencode({
+        resource                 = "https://${var.hostname}"
+        authorization_servers    = [var.cognito.issuer]
+        bearer_methods_supported = ["header"]
+        scopes_supported         = var.protected_resource.scopes
+      })
+    }
   }
 }
 

@@ -32,6 +32,14 @@ variable "lambdas" {
       # Listener priority of this route's API key rule; needs key_auth and
       # must be lower (earlier) than priority.
       key_priority = optional(number)
+      # Claims this route's Cognito rule requires instead of the module's
+      # jwt_claims, e.g. aud and ahara_apps on an MCP route whose tokens come
+      # from chat agents, while web routes check the SPA client_id.
+      jwt_claims = optional(list(object({
+        name   = string
+        format = optional(string, "single-string")
+        values = list(string)
+      })))
     }))
     environment                    = optional(map(string), {})
     reserved_concurrent_executions = optional(number)
@@ -75,6 +83,15 @@ variable "alb" {
     zone_id      = string
     listener_arn = string
   })
+}
+
+variable "protected_resource" {
+  description = "Serve RFC 9728 protected resource metadata at https://<hostname>/.well-known/oauth-protected-resource, naming the shared pool's issuer as the authorization server. MCP clients read it after a 401 (the edge module's WWW-Authenticate points here) to find where to sign in. The resource is https://<hostname>, which must be a resource server in the pool (ahara-auth registers one per registry app with that resource)."
+  type = object({
+    priority = number
+    scopes   = optional(list(string), ["openid", "profile", "email"])
+  })
+  default = null
 }
 
 variable "key_auth" {

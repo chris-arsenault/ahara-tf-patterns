@@ -104,3 +104,50 @@ run "app_claims_and_key_rules" {
     error_message = "dns_record = false leaves the hostname record to the edge module."
   }
 }
+
+run "agent_route_claims_and_protected_resource" {
+  command = plan
+
+  variables {
+    jwt_claims = [{ name = "client_id", values = ["web-client"] }]
+    lambdas = {
+      api = {
+        binary = "tests/bootstrap"
+        routes = [
+          { priority = 101, paths = ["/api/*"] },
+          {
+            priority = 102
+            paths    = ["/mcp"]
+            jwt_claims = [
+              { name = "aud", values = ["https://api.example.ahara.io"] },
+              { name = "ahara_apps", format = "string-array", values = ["example"] },
+            ]
+          },
+        ]
+      }
+    }
+    protected_resource = { priority = 100 }
+  }
+
+  assert {
+    condition     = one(aws_lb_listener_rule.this["api-0"].action[0].jwt_validation[0].additional_claim).name == "client_id"
+    error_message = "Routes without their own claims use the module's jwt_claims."
+  }
+
+  assert {
+    condition = toset([
+      for c in aws_lb_listener_rule.this["api-1"].action[0].jwt_validation[0].additional_claim : "${c.name}:${c.format}"
+    ]) == toset(["aud:single-string", "ahara_apps:string-array"])
+    error_message = "A route's own jwt_claims replace the module's."
+  }
+
+  assert {
+    condition = jsondecode(aws_lb_listener_rule.protected_resource[0].action[0].fixed_response[0].message_body) == {
+      resource                 = "https://api.example.ahara.io"
+      authorization_servers    = ["https://cognito-idp.us-east-1.amazonaws.com/pool"]
+      bearer_methods_supported = ["header"]
+      scopes_supported         = ["openid", "profile", "email"]
+    }
+    error_message = "The metadata names the hostname as resource and the pool issuer as authorization server."
+  }
+}
