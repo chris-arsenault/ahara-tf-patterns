@@ -15,6 +15,12 @@ variable "alb" {
   })
 }
 
+variable "swapper_arn" {
+  description = "Qualified ARN of the key swapper. Products leave this null to read SSM /ahara-auth/edge-swapper/qualified-arn; ahara-auth passes its own function, which that parameter describes and which does not exist before its first apply."
+  type        = string
+  default     = null
+}
+
 variable "zone_name" {
   description = "Route53 zone name. Defaults to the last two labels of hostname."
   type        = string
