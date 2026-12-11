@@ -74,6 +74,21 @@ variable "alb" {
   })
 }
 
+variable "jwt_claims" {
+  description = "Claims every authenticated route also requires, beyond issuer and expiry. Every pool token passes an issuer-only rule, so set client_id (and token_use = access) to accept only this app's tokens. Up to 10 claims; format is single-string, string-array or space-separated-values."
+  type = list(object({
+    name   = string
+    format = optional(string, "single-string")
+    values = list(string)
+  }))
+  default = []
+
+  validation {
+    condition     = length(var.jwt_claims) <= 10
+    error_message = "The ALB checks at most 10 additional claims."
+  }
+}
+
 variable "cognito" {
   description = "Cognito context, required only when one or more routes have authenticated = true. Typically from platform-context.cognito."
   type = object({

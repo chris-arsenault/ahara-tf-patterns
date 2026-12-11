@@ -147,6 +147,15 @@ resource "aws_lb_listener_rule" "this" {
       jwt_validation {
         issuer        = var.cognito.issuer
         jwks_endpoint = var.cognito.jwks
+
+        dynamic "additional_claim" {
+          for_each = var.jwt_claims
+          content {
+            name   = additional_claim.value.name
+            format = additional_claim.value.format
+            values = additional_claim.value.values
+          }
+        }
       }
     }
   }
