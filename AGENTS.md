@@ -4,7 +4,7 @@ Reusable Terraform modules for the Ahara platform ecosystem.
 
 ## Architecture
 
-This repo contains six modules under `modules/`:
+This repo contains these modules under `modules/`:
 
 - **platform-context** — Data-only module that discovers shared platform resources via tag-based lookups (VPC, ALB, subnets, security groups, Route53) and SSM parameters (Cognito, RDS). Used internally by all other modules and directly by projects needing raw platform references.
 
@@ -15,6 +15,8 @@ This repo contains six modules under `modules/`:
 - **website** — Deploys a site to CloudFront + S3. Takes a `prefix` (project IAM scope), `hostname`, and `site_directory`. Handles an account-scoped `${prefix}-frontend-${account_id}` S3 bucket with public access block, CloudFront OAC, ACM certificate, Route53 A/AAAA records, runtime config injection via `config.js`, MIME type mapping, smart cache control, and CloudFront invalidation on deploy. Optional KMS encryption. When `og_config` is set, deploys the platform OG server Lambda as a second CloudFront origin for dynamic HTML with per-route OpenGraph meta tags.
 
 - **cognito-app** — Registers an app client with the shared Cognito user pool. Auto-selects SPA mode (no secret) or server mode (with secret, OAuth code grant) based on whether `callback_urls` is provided. Publishes client ID to SSM for cross-project discovery.
+
+- **edge** — CloudFront in front of an `alb-api` hostname that accepts Ahara API keys. Runs the ahara-auth key swapper (Lambda@Edge, from SSM `/ahara-auth/edge-swapper/qualified-arn`) on viewer requests, forwards every viewer header including Host with caching off, reuses `alb-api`'s `certificate_arn`, and owns the hostname's A/AAAA records (set `dns_record = false` on `alb-api`). The key itself is checked by `alb-api` key rules (`key_auth` plus a per-route `key_priority`). The deployer needs the `edge` bundle in ahara-infra.
 
 - **pipeline** — Creates client-owned Standard workflows, Scheduler, delivery DLQ/alarm and a shared registry item. Takes native ASL and worker ARNs. Platform-context discovers shared table and alarm identifiers when `pipelines_enabled = true`. Shared status recording lives in ahara-infra; processing lives in client repositories.
 

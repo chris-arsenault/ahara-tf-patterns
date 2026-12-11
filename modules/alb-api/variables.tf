@@ -29,6 +29,9 @@ variable "lambdas" {
       paths         = list(string)
       methods       = optional(list(string))
       authenticated = optional(bool, true)
+      # Listener priority of this route's API key rule; needs key_auth and
+      # must be lower (earlier) than priority.
+      key_priority = optional(number)
     }))
     environment                    = optional(map(string), {})
     reserved_concurrent_executions = optional(number)
@@ -72,6 +75,22 @@ variable "alb" {
     zone_id      = string
     listener_arn = string
   })
+}
+
+variable "key_auth" {
+  description = "Accept Ahara API keys on authenticated routes that set key_priority. issuer and jwks come from SSM /ahara-auth/key-issuer and /ahara-auth/key-jwks; audience is this product's base URL as registered in the ahara-auth app registry (https://<hostname>). Requests reach the key rule only through the edge module, which swaps the key for a JWT."
+  type = object({
+    issuer   = string
+    jwks     = string
+    audience = string
+  })
+  default = null
+}
+
+variable "dns_record" {
+  description = "Create the hostname's A record pointing at the ALB. Set false when the edge module fronts the hostname with CloudFront and owns the record."
+  type        = bool
+  default     = true
 }
 
 variable "jwt_claims" {

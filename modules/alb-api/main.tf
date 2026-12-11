@@ -166,6 +166,80 @@ resource "aws_lb_listener_rule" "this" {
   }
 }
 
+# --- Ahara API key rules ---
+# The edge key swapper exchanges an API key for a JWT from the key issuer and
+# marks the request with X-Ahara-Auth: key, after stripping any client copy.
+# This rule sits ahead of the route's Cognito rule and checks that issuer and
+# the product audience. A key-issuer JWT without the marker falls through to
+# the Cognito rule and fails its issuer check.
+
+locals {
+  key_routes = var.key_auth == null ? {} : {
+    for name, route in local.routes : name => route
+    if route.authenticated && route.key_priority != null
+  }
+}
+
+resource "aws_lb_listener_rule" "key" {
+  for_each     = local.key_routes
+  listener_arn = var.alb.listener_arn
+  priority     = each.value.key_priority
+
+  condition {
+    host_header {
+      values = [var.hostname]
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = each.value.paths
+    }
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-Ahara-Auth"
+      values           = ["key"]
+    }
+  }
+
+  dynamic "condition" {
+    for_each = each.value.methods != null ? [1] : []
+    content {
+      http_request_method {
+        values = each.value.methods
+      }
+    }
+  }
+
+  action {
+    type = "jwt-validation"
+
+    jwt_validation {
+      issuer        = var.key_auth.issuer
+      jwks_endpoint = var.key_auth.jwks
+
+      additional_claim {
+        name   = "aud"
+        format = "single-string"
+        values = [var.key_auth.audience]
+      }
+
+      additional_claim {
+        name   = "token_use"
+        format = "single-string"
+        values = ["access"]
+      }
+    }
+  }
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this[each.value.fn_key].arn
+  }
+}
+
 # --- TLS certificate ---
 
 resource "aws_acm_certificate" "this" {
@@ -207,7 +281,14 @@ resource "aws_lb_listener_certificate" "this" {
 
 # --- DNS ---
 
+# Existing callers keep their record in place under its counted address.
+moved {
+  from = aws_route53_record.this
+  to   = aws_route53_record.this[0]
+}
+
 resource "aws_route53_record" "this" {
+  count   = var.dns_record ? 1 : 0
   zone_id = data.aws_route53_zone.this.zone_id
   name    = var.hostname
   type    = "A"

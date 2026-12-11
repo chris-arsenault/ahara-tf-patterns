@@ -21,3 +21,8 @@ output "role_name" {
 output "hostname" {
   value = var.hostname
 }
+
+output "certificate_arn" {
+  description = "Validated ACM certificate for the hostname, in us-east-1, usable by a CloudFront distribution in front of it"
+  value       = aws_acm_certificate_validation.this.certificate_arn
+}
