@@ -86,10 +86,13 @@ variable "alb" {
 }
 
 variable "protected_resource" {
-  description = "Serve RFC 9728 protected resource metadata at https://<hostname>/.well-known/oauth-protected-resource, naming the shared pool's issuer as the authorization server. MCP clients read it after a 401 (the edge module's WWW-Authenticate points here) to find where to sign in. The resource is https://<hostname>, which must be a resource server in the pool (ahara-auth registers one per registry app with that resource)."
+  description = "Serve RFC 9728 protected resource metadata at /.well-known/oauth-protected-resource (and /.well-known/oauth-protected-resource/mcp by default). MCP clients read it after a 401 to find where to sign in. Defaults to resource = https://<hostname> and authorization_server = var.cognito.issuer; set resource to the full MCP URL and authorization_server to SSM /ahara-auth/agent-issuer for CIMD clients."
   type = object({
-    priority = number
-    scopes   = optional(list(string), ["openid", "profile", "email"])
+    priority             = number
+    scopes               = optional(list(string), ["openid", "profile", "email"])
+    resource             = optional(string)
+    authorization_server = optional(string)
+    paths                = optional(list(string), ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"])
   })
   default = null
 }

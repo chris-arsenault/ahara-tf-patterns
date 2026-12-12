@@ -181,7 +181,7 @@ resource "aws_lb_listener_rule" "protected_resource" {
 
   condition {
     path_pattern {
-      values = ["/.well-known/oauth-protected-resource"]
+      values = var.protected_resource.paths
     }
   }
 
@@ -192,8 +192,8 @@ resource "aws_lb_listener_rule" "protected_resource" {
       content_type = "application/json"
       status_code  = "200"
       message_body = jsonencode({
-        resource                 = "https://${var.hostname}"
-        authorization_servers    = [var.cognito.issuer]
+        resource                 = coalesce(var.protected_resource.resource, "https://${var.hostname}")
+        authorization_servers    = [coalesce(var.protected_resource.authorization_server, var.cognito.issuer)]
         bearer_methods_supported = ["header"]
         scopes_supported         = var.protected_resource.scopes
       })
