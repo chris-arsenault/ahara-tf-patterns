@@ -10,10 +10,10 @@ resource "aws_cognito_user_pool_client" "this" {
 
   generate_secret = local.uses_oauth && !var.public_oauth_client
 
-  explicit_auth_flows = var.public_oauth_client ? [
+  explicit_auth_flows = var.public_oauth_client ? concat([
     "ALLOW_REFRESH_TOKEN_AUTH",
     "ALLOW_USER_SRP_AUTH",
-    ] : [
+    ], var.keep_password_auth ? ["ALLOW_USER_PASSWORD_AUTH"] : []) : [
     "ALLOW_USER_PASSWORD_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
     "ALLOW_USER_SRP_AUTH",

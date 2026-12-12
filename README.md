@@ -58,7 +58,9 @@ broader price class. This input does not change caching or security headers.
 
 `cognito-app` keeps confidential OAuth clients as its default. Browser-only
 applications use `public_oauth_client = true` with callback URLs to get a
-secretless authorization-code client for PKCE.
+secretless authorization-code client for PKCE. A public client drops password
+sign-in unless `keep_password_auth = true`, for native apps that still sign in
+with a password against the same client.
 
 ## Lambda Observability
 

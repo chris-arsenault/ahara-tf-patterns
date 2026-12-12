@@ -26,6 +26,12 @@ variable "public_oauth_client" {
   }
 }
 
+variable "keep_password_auth" {
+  description = "Keep ALLOW_USER_PASSWORD_AUTH on a public OAuth client, for native apps that sign in with a password against the same client while the site uses managed login."
+  type        = bool
+  default     = false
+}
+
 variable "cognito" {
   description = "Cognito context, typically from platform-context.cognito output."
   type = object({
