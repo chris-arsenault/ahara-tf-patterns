@@ -65,6 +65,7 @@ locals {
     ".ico"         = "image/x-icon"
     ".xml"         = "application/xml"
     ".txt"         = "text/plain"
+    ".md"          = "text/markdown"
     ".pdf"         = "application/pdf"
     ".woff"        = "font/woff"
     ".woff2"       = "font/woff2"

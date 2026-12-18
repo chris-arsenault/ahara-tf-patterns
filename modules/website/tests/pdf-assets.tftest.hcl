@@ -198,3 +198,11 @@ run "versioned_recording" {
     error_message = "Versioned MP3 sample banks need the audio/mpeg MIME type and immutable caching."
   }
 }
+
+run "markdown_page" {
+  command = plan
+  assert {
+    condition     = aws_s3_object.files["guide.md"].content_type == "text/markdown"
+    error_message = "Markdown pages served beside the site need the text/markdown MIME type."
+  }
+}
