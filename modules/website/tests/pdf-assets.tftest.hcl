@@ -187,3 +187,14 @@ run "pipeline_data_origin" {
     error_message = "Website Terraform must not manage pipeline output objects."
   }
 }
+
+run "versioned_recording" {
+  command = plan
+  assert {
+    condition = (
+      aws_s3_object.files["audio/instrument-1.mp3"].content_type == "audio/mpeg" &&
+      aws_s3_object.files["audio/instrument-1.mp3"].cache_control == "public, max-age=31536000, immutable"
+    )
+    error_message = "Versioned MP3 sample banks need the audio/mpeg MIME type and immutable caching."
+  }
+}

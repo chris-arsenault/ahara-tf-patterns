@@ -77,6 +77,7 @@ locals {
     ".webp"        = "image/webp"
     ".avif"        = "image/avif"
     ".ogg"         = "audio/ogg"
+    ".mp3"         = "audio/mpeg"
     ".wasm"        = "application/wasm"
     ".webmanifest" = "application/manifest+json"
     ".pmtiles"     = "application/vnd.pmtiles"
