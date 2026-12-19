@@ -16,6 +16,13 @@ variable "routes" {
     paths         = list(string)
     methods       = optional(list(string))
     authenticated = optional(bool, true)
+    # Claims this route's Cognito rule requires instead of the module's
+    # jwt_claims, e.g. client_id, ahara_apps, and token_use.
+    jwt_claims = optional(list(object({
+      name   = string
+      format = optional(string, "single-string")
+      values = list(string)
+    })))
   }))
 }
 
@@ -41,4 +48,19 @@ variable "cognito" {
     jwks   = string
   })
   default = null
+}
+
+variable "jwt_claims" {
+  description = "Claims every authenticated route also requires, beyond issuer and expiry. Every pool token passes an issuer-only rule, so set client_id, ahara_apps, and token_use = access to accept only this app's tokens. Up to 10 claims; format is single-string, string-array or space-separated-values."
+  type = list(object({
+    name   = string
+    format = optional(string, "single-string")
+    values = list(string)
+  }))
+  default = []
+
+  validation {
+    condition     = length(var.jwt_claims) <= 10
+    error_message = "The ALB checks at most 10 additional claims."
+  }
 }
