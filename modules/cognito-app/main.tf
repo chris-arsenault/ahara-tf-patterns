@@ -13,10 +13,12 @@ resource "aws_cognito_user_pool_client" "this" {
   explicit_auth_flows = var.public_oauth_client ? concat([
     "ALLOW_REFRESH_TOKEN_AUTH",
     "ALLOW_USER_SRP_AUTH",
+    "ALLOW_USER_AUTH",
     ], var.keep_password_auth ? ["ALLOW_USER_PASSWORD_AUTH"] : []) : [
     "ALLOW_USER_PASSWORD_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
     "ALLOW_USER_SRP_AUTH",
+    "ALLOW_USER_AUTH",
   ]
 
   # OAuth settings for hosted authorization-code clients
